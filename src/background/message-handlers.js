@@ -415,6 +415,47 @@ export function handleBackgroundMessage(message, sender, sendResponse) {
     return true;
   }
 
+  // OpenAI APIキー検証
+  if (message.action === 'verifyOpenaiApiKey') {
+    const apiKey = message.apiKey;
+    if (!apiKey) {
+      sendResponse({ error: { message: 'OpenAI APIキーが未指定です' } });
+      return true;
+    }
+    makeApiRequest(
+      'https://api.openai.com/v1/models',
+      { method: 'GET', headers: { 'Authorization': `Bearer ${apiKey}` } },
+      'OpenAI APIキー検証中にエラーが発生'
+    )
+      .then(() => sendResponse({ result: { success: true } }))
+      .catch((error) => sendResponse({ error: { message: error.message, details: error.stack || '' } }));
+    return true;
+  }
+
+  // OpenAI モデル一覧取得
+  if (message.action === 'getOpenaiModels') {
+    const apiKey = message.apiKey;
+    if (!apiKey) {
+      sendResponse({ error: { message: 'OpenAI APIキーが未指定です' } });
+      return true;
+    }
+    makeApiRequest(
+      'https://api.openai.com/v1/models',
+      { method: 'GET', headers: { 'Authorization': `Bearer ${apiKey}` } },
+      'OpenAI モデル一覧取得中にエラーが発生'
+    )
+      .then((result) => {
+        const arr = Array.isArray(result?.data) ? result.data : [];
+        const models = arr
+          .filter((m) => m.id && (m.id.startsWith('gpt-') || m.id.startsWith('o1') || m.id.startsWith('o3') || m.id.startsWith('o4')))
+          .sort((a, b) => a.id.localeCompare(b.id))
+          .map((m) => ({ id: m.id, name: m.id }));
+        sendResponse({ models });
+      })
+      .catch((error) => sendResponse({ error: { message: error.message, details: error.stack || '' } }));
+    return true;
+  }
+
   // 他のメッセージタイプがあればここに追加
 
   return false; // 同期的に処理が完了したか、処理するハンドラがなかった場合

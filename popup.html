@@ -397,9 +397,10 @@
         <option value="zai">Z-AI</option>
         <option value="ollama">Ollama (Local Server)</option>
         <option value="lmstudio">LM Studio (Local Server)</option>
+        <option value="openai">OpenAI API</option>
       </select>
     </div>
-    
+
     <!-- OpenRouter API 設定 -->
     <div id="openrouter-section" class="api-section">
       <div class="api-heading">OpenRouter API設定</div>
@@ -508,6 +509,24 @@
       </div>
     </div>
     
+    <!-- OpenAI API 設定 -->
+    <div id="openai-section" class="api-section hidden">
+      <div class="api-heading">OpenAI API設定</div>
+
+      <div class="form-group">
+        <label for="openai-api-key">OpenAI APIキー</label>
+        <input type="text" id="openai-api-key" placeholder="sk-proj-..." />
+      </div>
+
+      <div class="form-group">
+        <label for="openai-model">モデル</label>
+        <select id="openai-model" class="model-select">
+          <option value="">モデルを読み込み中...</option>
+        </select>
+        <div id="openai-model-info" class="model-info"></div>
+      </div>
+    </div>
+
     <button id="save-button">設定を保存</button>
     <div id="status-message" class="status hidden"></div>
   </div>
@@ -610,9 +629,10 @@
         <option value="zai">Z-AI</option>
         <option value="ollama">Ollama (Local Server)</option>
         <option value="lmstudio">LM Studio (Local Server)</option>
+        <option value="openai">OpenAI API</option>
       </select>
     </div>
-    
+
     <div class="form-group">
       <label for="test-text">テスト文章（英語）</label>
       <textarea id="test-text">This is a test message to check if the API connection is working properly.</textarea>

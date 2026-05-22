@@ -51,6 +51,7 @@ const PopupUtils = {
       gemini: { key: 'geminiApiKey', message: 'Gemini APIキーを入力してください' },
       cerebras: { key: 'cerebrasApiKey', message: 'Cerebras APIキーを入力してください' },
       zai: { key: 'zaiApiKey', message: 'Z-AI APIキーを入力してください' },
+      openai: { key: 'openaiApiKey', message: 'OpenAI APIキーを入力してください' },
       // Ollama はAPIキー不要
     };
     
@@ -87,7 +88,7 @@ function initSelect2(elements) {
     });
     
     // モデル選択時の処理
-    $('#openrouter-model, #gemini-model, #cerebras-model, #zai-model, #ollama-model, #lmstudio-model').on('select2:select', function(e) {
+    $('#openrouter-model, #gemini-model, #cerebras-model, #zai-model, #ollama-model, #lmstudio-model, #openai-model').on('select2:select', function(e) {
       const provider = this.id.split('-')[0];
       const modelId = e.params.data.id;
       const modelData = $(this).find(`option[value="${modelId}"]`).data('model');
@@ -188,14 +189,14 @@ function updateModelInfo(provider, modelData) {
   } else if (provider === 'cerebras') {
     addLine(`モデル: ${modelData.name || modelData.id}`);
     if (modelData.context_length) addLine(`コンテキスト長: ${modelData.context_length}`);
-  } else if (provider === 'ollama' || provider === 'lmstudio' || provider === 'zai') {
+  } else if (provider === 'ollama' || provider === 'lmstudio' || provider === 'zai' || provider === 'openai') {
     addLine(`モデル: ${modelData.name || modelData.id}`);
   }
 }
 
 // モデル一覧の読み込み
 function loadModels(elements) {
-  ['openrouter', 'gemini', 'cerebras', 'zai', 'ollama', 'lmstudio'].forEach(p => loadProviderModels(p, elements));
+  ['openrouter', 'gemini', 'cerebras', 'zai', 'ollama', 'lmstudio', 'openai'].forEach(p => loadProviderModels(p, elements));
 }
 
 // 特定プロバイダーのモデル一覧を読み込む
@@ -378,6 +379,13 @@ function setDefaultModels(provider, selectElement) {
       { id: 'qwen-3-32b', name: 'qwen-3-32b' },
       { id: 'qwen-3-coder-480b', name: 'qwen-3-coder-480b' }
     ],
+    openai: [
+      { id: 'gpt-4o-mini', name: 'gpt-4o-mini' },
+      { id: 'gpt-4o', name: 'gpt-4o' },
+      { id: 'gpt-4-turbo', name: 'gpt-4-turbo' },
+      { id: 'o4-mini', name: 'o4-mini' },
+      { id: 'o3-mini', name: 'o3-mini' }
+    ],
     zai: [
       { id: 'glm-4.7', name: 'glm-4.7' },
       { id: 'glm-4.7-flash', name: 'glm-4.7-flash' },
@@ -440,6 +448,7 @@ function getElements() {
     zaiSection: document.getElementById('zai-section'),
     ollamaSection: document.getElementById('ollama-section'),
     lmstudioSection: document.getElementById('lmstudio-section'),
+    openaiSection: document.getElementById('openai-section'),
     openrouterApiKeyInput: document.getElementById('openrouter-api-key'),
     openrouterModelSelect: document.getElementById('openrouter-model'),
     geminiApiKeyInput: document.getElementById('gemini-api-key'),
@@ -453,6 +462,8 @@ function getElements() {
     lmstudioServerInput: document.getElementById('lmstudio-server'),
     lmstudioApiKeyInput: document.getElementById('lmstudio-api-key'),
     lmstudioModelSelect: document.getElementById('lmstudio-model'),
+    openaiApiKeyInput: document.getElementById('openai-api-key'),
+    openaiModelSelect: document.getElementById('openai-model'),
     saveButton: document.getElementById('save-button'),
     statusMessage: document.getElementById('status-message'),
     featureStatusMessage: document.getElementById('feature-status-message'),
@@ -504,9 +515,9 @@ function initTabs({ tabs, tabContents }) {
   });
 }
 
-function setupApiProviderToggle({ apiProviderSelect, openrouterSection, geminiSection, cerebrasSection, zaiSection, ollamaSection, lmstudioSection }) {
+function setupApiProviderToggle({ apiProviderSelect, openrouterSection, geminiSection, cerebrasSection, zaiSection, ollamaSection, lmstudioSection, openaiSection }) {
   apiProviderSelect.addEventListener('change', () => {
-    const sections = { openrouter: openrouterSection, gemini: geminiSection, cerebras: cerebrasSection, zai: zaiSection, ollama: ollamaSection, lmstudio: lmstudioSection };
+    const sections = { openrouter: openrouterSection, gemini: geminiSection, cerebras: cerebrasSection, zai: zaiSection, ollama: ollamaSection, lmstudio: lmstudioSection, openai: openaiSection };
     
     // すべてのセクションを非表示にする
     Object.values(sections).forEach(section => section.classList.add('hidden'));
@@ -520,6 +531,7 @@ function createVerificationUI(elements) {
   createProviderVerificationUI('openrouter', elements.openrouterApiKeyInput);
   createProviderVerificationUI('gemini', elements.geminiApiKeyInput);
   createProviderVerificationUI('cerebras', elements.cerebrasApiKeyInput);
+  createProviderVerificationUI('openai', elements.openaiApiKeyInput);
 }
 
 // APIキー検証UI作成の共通関数
@@ -575,6 +587,8 @@ function bindEventHandlers(elements) {
     lmstudioServerInput,
     lmstudioApiKeyInput,
     lmstudioModelSelect,
+    openaiApiKeyInput,
+    openaiModelSelect,
     advancedToggleButton,
     advancedBody,
     resetSystemPromptButton,
@@ -598,6 +612,9 @@ function bindEventHandlers(elements) {
 
   cerebrasApiKeyInput.addEventListener('change',
     PopupUtils.createApiKeyChangeHandler('cerebras', cerebrasApiKeyInput, cerebrasModelSelect));
+
+  openaiApiKeyInput.addEventListener('change',
+    PopupUtils.createApiKeyChangeHandler('openai', openaiApiKeyInput, openaiModelSelect));
 
   // Ollama サーバーが変更されたらモデル一覧を更新
   ollamaServerInput.addEventListener('change', async () => {
@@ -756,17 +773,17 @@ function verifyApiKeyViaBackground(provider, apiKey) {
 }
 
 // 設定の読み込み
-function loadSettings({ 
-  apiProviderSelect, 
-  openrouterApiKeyInput, 
-  openrouterModelSelect, 
-  geminiApiKeyInput, 
-  geminiModelSelect, 
+function loadSettings({
+  apiProviderSelect,
+  openrouterApiKeyInput,
+  openrouterModelSelect,
+  geminiApiKeyInput,
+  geminiModelSelect,
   cerebrasApiKeyInput,
   cerebrasModelSelect,
   zaiApiKeyInput,
   zaiModelSelect,
-  openrouterSection, 
+  openrouterSection,
   geminiSection,
   cerebrasSection,
   zaiSection,
@@ -777,6 +794,9 @@ function loadSettings({
   lmstudioServerInput,
   lmstudioApiKeyInput,
   lmstudioModelSelect,
+  openaiSection,
+  openaiApiKeyInput,
+  openaiModelSelect,
   twitterFeatureCheckbox,
   youtubeFeatureCheckbox
 }) {
@@ -797,6 +817,8 @@ function loadSettings({
       lmstudioServerInput.value = settings.lmstudioServer || 'http://localhost:1234';
       lmstudioApiKeyInput.value = settings.lmstudioApiKey || '';
       lmstudioModelSelect.value = settings.lmstudioModel || '';
+      openaiApiKeyInput.value = settings.openaiApiKey || '';
+      openaiModelSelect.value = settings.openaiModel || '';
 
       // 機能オン/オフの復元（デフォルトtrue）
       if (twitterFeatureCheckbox) twitterFeatureCheckbox.checked = settings.enableTwitterTranslation !== false;
@@ -844,7 +866,8 @@ function loadSettings({
         cerebras: cerebrasSection,
         zai: zaiSection,
         ollama: ollamaSection,
-        lmstudio: lmstudioSection
+        lmstudio: lmstudioSection,
+        openai: openaiSection
       };
       
       // すべてのセクションを非表示にする
@@ -860,12 +883,13 @@ function loadSettings({
       PopupUtils.restoreModelSelection('zai', zaiModelSelect, settings.zaiModel);
       PopupUtils.restoreModelSelection('ollama', ollamaModelSelect, settings.ollamaModel);
       PopupUtils.restoreModelSelection('lmstudio', lmstudioModelSelect, settings.lmstudioModel);
+      PopupUtils.restoreModelSelection('openai', openaiModelSelect, settings.openaiModel);
     }
   );
 }
 
 // 設定の保存
-function saveSettings({ apiProviderSelect, openrouterApiKeyInput, openrouterModelSelect, geminiApiKeyInput, geminiModelSelect, cerebrasApiKeyInput, cerebrasModelSelect, zaiApiKeyInput, zaiModelSelect, ollamaServerInput, ollamaModelSelect, lmstudioServerInput, lmstudioApiKeyInput, lmstudioModelSelect, statusMessage, twitterFeatureCheckbox, youtubeFeatureCheckbox }) {
+function saveSettings({ apiProviderSelect, openrouterApiKeyInput, openrouterModelSelect, geminiApiKeyInput, geminiModelSelect, cerebrasApiKeyInput, cerebrasModelSelect, zaiApiKeyInput, zaiModelSelect, ollamaServerInput, ollamaModelSelect, lmstudioServerInput, lmstudioApiKeyInput, lmstudioModelSelect, openaiApiKeyInput, openaiModelSelect, statusMessage, twitterFeatureCheckbox, youtubeFeatureCheckbox }) {
   const settings = {
     apiProvider: apiProviderSelect.value,
     openrouterApiKey: openrouterApiKeyInput.value.trim(),
@@ -880,7 +904,9 @@ function saveSettings({ apiProviderSelect, openrouterApiKeyInput, openrouterMode
     ollamaModel: ollamaModelSelect.value,
     lmstudioServer: lmstudioServerInput.value.trim() || 'http://localhost:1234',
     lmstudioApiKey: lmstudioApiKeyInput.value.trim(),
-    lmstudioModel: lmstudioModelSelect.value
+    lmstudioModel: lmstudioModelSelect.value,
+    openaiApiKey: openaiApiKeyInput.value.trim(),
+    openaiModel: openaiModelSelect.value
   };
 
   // 機能タブの値も併せて保存（存在する場合）
@@ -989,8 +1015,24 @@ function testApi(elements) {
           lmstudioApiKey: settings.lmstudioApiKey || '',
           lmstudioModel: settings.lmstudioModel
         };
+      } else if (apiProvider === 'openai') {
+        if (!settings.openaiApiKey) {
+          showStatus(testStatus, 'OpenAI APIキーが設定されていません', false);
+          testButton.disabled = false;
+          return;
+        }
+        if (!settings.openaiModel) {
+          showStatus(testStatus, 'OpenAI のモデルが設定されていません', false);
+          testButton.disabled = false;
+          return;
+        }
+        providerSettings = {
+          apiProvider: 'openai',
+          openaiApiKey: settings.openaiApiKey,
+          openaiModel: settings.openaiModel
+        };
       }
-      
+
       try {
         testButton.disabled = true;
         showStatus(testStatus, 'テスト中...', true);

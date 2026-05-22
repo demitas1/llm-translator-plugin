@@ -4,3 +4,4 @@
 # Local secrets / Claude Code settings
 settings.json
 .claude/
+tmp/
