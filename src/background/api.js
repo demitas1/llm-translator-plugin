@@ -416,6 +416,10 @@ export function formatErrorDetails(error, settings) {
     apiProvider = 'Anthropic';
     modelName = settings.anthropicModel;
     maskedApiKey = maskApiKey(settings.anthropicApiKey);
+  } else if (settings.apiProvider === 'openai') {
+    apiProvider = 'OpenAI';
+    modelName = settings.openaiModel;
+    maskedApiKey = maskApiKey(settings.openaiApiKey);
   }
 
   return `
@@ -896,7 +900,43 @@ async function translateWithZai(text, settings, requestOptions = {}) {
   return (data.choices?.[0]?.message?.content || '').trim();
 }
 
-// Anthropic は削除済み
+// OpenAI API (OpenAI互換) での翻訳
+async function translateWithOpenAI(text, settings, requestOptions = {}) {
+  if (!settings.openaiApiKey) {
+    throw new Error('OpenAI APIキーが設定されていません');
+  }
+  if (!settings.openaiModel) {
+    throw new Error('OpenAI のモデルが選択されていません');
+  }
+
+  const apiUrl = 'https://api.openai.com/v1/chat/completions';
+  const messages = [
+    { role: 'system', content: getSystemPrompt(settings) },
+    { role: 'user', content: text }
+  ];
+
+  const data = await makeApiRequest(
+    apiUrl,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${settings.openaiApiKey}`
+      },
+      body: JSON.stringify({
+        model: settings.openaiModel,
+        messages,
+        temperature: 0.2,
+        stream: false
+      }),
+      timeoutMs: requestOptions.timeoutMs ?? 180000,
+      signal: requestOptions.signal
+    },
+    'OpenAI API リクエスト中にエラーが発生'
+  );
+
+  return (data.choices?.[0]?.message?.content || '').trim();
+}
 
 // Ollama (local server) での翻訳
 async function translateWithOllama(text, settings, requestOptions = {}) {
@@ -1068,6 +1108,8 @@ export async function translateText(text, settings, requestOptions = {}) {
     return await translateWithOllama(text, settings, requestOptions);
   } else if (settings.apiProvider === 'lmstudio') {
     return await translateWithLmStudio(text, settings, requestOptions);
+  } else if (settings.apiProvider === 'openai') {
+    return await translateWithOpenAI(text, settings, requestOptions);
   } else {
     return await translateWithGemini(text, settings, requestOptions);
   }

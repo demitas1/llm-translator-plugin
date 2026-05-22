@@ -26,6 +26,9 @@ export const DEFAULT_SETTINGS = {
   lmstudioServer: 'http://localhost:1234',
   lmstudioModel: '',
   lmstudioApiKey: '',
+  // OpenAI API
+  openaiApiKey: '',
+  openaiModel: 'gpt-4o-mini',
   // プラットフォーム別 機能有効/無効
   enableTwitterTranslation: true,
   enableYoutubeTranslation: true,

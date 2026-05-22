@@ -369,3 +369,13 @@ convert icons/icon.svg -resize 128x128 icons/icon128.png
 - Twitter integration uses MutationObserver for dynamic content
 - Select2 library used for enhanced model selection dropdowns
 - API key validation includes live testing against actual endpoints
+
+## Project Policies
+
+### Git Operations
+- **Commits and pushes are performed by the user.** Claude must not run `git commit`, `git push`, or any destructive git commands.
+- Staging files (`git add`) is also deferred to the user unless explicitly instructed otherwise.
+
+### GitHub Operations
+- **Issues and PRs must be created only on the origin repository** (demitas1's fork). Never create issues or PRs on the upstream repository (k-velorum/llm-translator-plugin) unless explicitly requested.
+- Use `gh` targeting the fork: `gh issue create`, `gh pr create` (defaults to origin when on a fork branch).
